@@ -25,9 +25,5 @@ Disallow: /
 # Allow other search engines
 User-agent: *
 Allow: /
-Disallow: /api/
-Disallow: /_next/
-Disallow: /static/
 
-# Sitemap
-# TODO(michaelfromyeg): add a sitemap
+Sitemap: https://webring.michaeldemar.co/sitemap.xml
