@@ -1,13 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
-import websiteData from "../data/websites.json";
+import SITES from "../data/websites.csv";
 import { filterWebsites, type Website } from "../lib/websites";
 import { NetworkGraph } from "./network-graph";
 import { SearchCommand } from "./search-command";
 
 const CONTRIBUTE =
   "https://github.com/michaelfromorg/ubc-webring/edit/main/src/data/websites.csv";
-const SITES = websiteData as Website[];
 
 export default function ConceptGallery() {
   const [query, setQuery] = useState("");
