@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import websitesCsv from "../data/websites.csv?raw";
-import { fitView, layoutNetwork, type NetworkLayout } from "./network-layout";
+import {
+  fitView,
+  focusView,
+  layoutNetwork,
+  type NetworkLayout,
+} from "./network-layout";
 import { parseWebsitesCsv } from "./websites-csv";
 import { domain, type Website } from "./websites";
 
@@ -156,5 +161,52 @@ describe("fitView", () => {
     const view = fitView({ width: 400, height: 800 }, { width: 1000, height: 2400 }, 0.6);
 
     expect(view).toEqual({ scale: 0.6, x: -100, y: 0 });
+  });
+});
+
+describe("focusView", () => {
+  it("keeps the fitted view when there is nothing to focus", () => {
+    const view = focusView({ width: 400, height: 800 }, { width: 400, height: 2000 }, [], 0.6);
+
+    expect(view).toEqual({ scale: 1, x: 0, y: 0 });
+  });
+
+  it("keeps the fitted view when every match is already on screen", () => {
+    const view = focusView(
+      { width: 1000, height: 600 },
+      { width: 1000, height: 600 },
+      [{ x: 500, y: 300 }],
+      0.6,
+    );
+
+    expect(view).toEqual({ scale: 1, x: 0, y: 0 });
+  });
+
+  it("pans to centre matches below the fold, keeping the scale", () => {
+    const view = focusView(
+      { width: 400, height: 800 },
+      { width: 400, height: 2000 },
+      [
+        { x: 150, y: 1500 },
+        { x: 250, y: 1600 },
+      ],
+      0.6,
+    );
+
+    expect(view).toEqual({ scale: 1, x: 0, y: -1150 });
+  });
+
+  it("starts at the topmost match when matches are taller than the screen", () => {
+    const view = focusView(
+      { width: 400, height: 800 },
+      { width: 400, height: 3000 },
+      [
+        { x: 200, y: 1000 },
+        { x: 200, y: 2500 },
+      ],
+      0.6,
+    );
+
+    expect(view).toEqual({ scale: 1, x: 0, y: -920 });
   });
 });

@@ -315,6 +315,10 @@ input:focus-visible,
   transform: translate(-50%, -50%);
 }
 
+.year-hub.is-muted {
+  opacity: 0.2;
+}
+
 .graph-node {
   position: absolute;
   z-index: 4;
@@ -368,6 +372,40 @@ input:focus-visible,
 .search-rail kbd {
   font: 500 8px "DM Mono", monospace;
   text-transform: uppercase;
+}
+
+.filter-chip {
+  position: absolute;
+  z-index: 45;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 46px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(260px, calc(100vw - 36px));
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #002145;
+  color: #002145;
+  background: #fff;
+  font: 500 9px "DM Mono", monospace;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.filter-chip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.filter-chip svg {
+  flex: none;
+  width: 12px;
+}
+
+.filter-chip:hover {
+  background: #eef1f3;
 }
 
 .search-overlay {
@@ -567,6 +605,10 @@ input:focus-visible,
     width: 44px;
     height: 38px;
     padding: 0;
+  }
+
+  .filter-chip {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 46px);
   }
 
   .search-rail span,

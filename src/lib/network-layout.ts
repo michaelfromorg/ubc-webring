@@ -138,3 +138,49 @@ export function fitView(
     y: scaledHeight > viewport.height ? 0 : (viewport.height - scaledHeight) / 2,
   };
 }
+
+// Keeps focused sites clear of the header, counters and toolbars.
+const FOCUS_PADDING = 80;
+
+/**
+ * Like fitView, but if any of `focus` (the sites matching a search) would be
+ * off-screen or under the overlays, pans at the same scale to centre them.
+ * Without this, a search on a phone could match only sites below the fold
+ * and look like it found nothing.
+ */
+export function focusView(
+  viewport: { width: number; height: number },
+  layout: { width: number; height: number },
+  focus: Point[],
+  minScale: number,
+) {
+  const fitted = fitView(viewport, layout, minScale);
+  const { scale } = fitted;
+  const onScreen = (p: Point) => {
+    const x = fitted.x + p.x * scale;
+    const y = fitted.y + p.y * scale;
+    return (
+      x >= FOCUS_PADDING &&
+      x <= viewport.width - FOCUS_PADDING &&
+      y >= FOCUS_PADDING &&
+      y <= viewport.height - FOCUS_PADDING
+    );
+  };
+
+  if (focus.length === 0 || focus.every(onScreen)) return fitted;
+
+  const xs = focus.map((p) => p.x);
+  const ys = focus.map((p) => p.y);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const tooTall = (maxY - minY) * scale > viewport.height - FOCUS_PADDING * 2;
+
+  return {
+    scale,
+    x: viewport.width / 2 - centerX * scale,
+    y: tooTall
+      ? FOCUS_PADDING - minY * scale
+      : viewport.height / 2 - ((minY + maxY) / 2) * scale,
+  };
+}
