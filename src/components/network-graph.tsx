@@ -9,7 +9,7 @@ import {
   type WheelEvent,
 } from "react";
 import {
-  fitView,
+  focusView,
   layoutNetwork,
   type Orientation,
   type Point,
@@ -56,10 +56,22 @@ export function NetworkGraph({
     [sites, orientation],
   );
   const { groups } = layout;
-
-  const fit = useCallback(() => {
-    if (viewport.width > 0) setView(fitView(viewport, layout, MIN_FIT_SCALE));
-  }, [viewport, layout]);
+  const placed = groups.flatMap((group) => group.sites);
+  const hasQuery = query.trim().length > 0;
+  const matchingSites = useMemo(
+    () => new Set(filterWebsites(sites, query).map((site) => site.website)),
+    [query, sites],
+  );
+  const matchPoints = useMemo(
+    () =>
+      hasQuery
+        ? layout.groups
+            .flatMap((group) => group.sites)
+            .filter((item) => matchingSites.has(item.site.website))
+            .flatMap((item) => [item.point, item.hub])
+        : [],
+    [hasQuery, layout, matchingSites],
+  );
 
   useLayoutEffect(() => {
     const element = panRef.current;
@@ -76,13 +88,16 @@ export function NetworkGraph({
 
   // Re-fit whenever the viewport or layout changes, so the graph starts fully
   // visible on any screen and stays that way across rotation and resizing.
+  // Re-fit whenever the viewport, layout or search matches change, so the
+  // graph starts fully visible on any screen and matches are always in view.
+  const fit = useCallback(() => {
+    if (viewport.width > 0) {
+      setView(focusView(viewport, layout, matchPoints, MIN_FIT_SCALE));
+    }
+  }, [viewport, layout, matchPoints]);
+
   useLayoutEffect(fit, [fit]);
 
-  const placed = groups.flatMap((group) => group.sites);
-  const matchingSites = useMemo(
-    () => new Set(filterWebsites(sites, query).map((site) => site.website)),
-    [query, sites],
-  );
 
   const zoomBy = (
     factor: number,
@@ -196,7 +211,12 @@ export function NetworkGraph({
             </svg>
             {groups.map((group) => (
               <div
-                className="year-hub"
+                className={
+                  hasQuery &&
+                  !group.sites.some((item) => matchingSites.has(item.site.website))
+                    ? "year-hub is-muted"
+                    : "year-hub"
+                }
                 key={group.year}
                 style={{ left: group.hub.x, top: group.hub.y }}
               >

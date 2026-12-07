@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { useState } from "react";
 import SITES from "../data/websites.csv";
 import { filterWebsites, type Website } from "../lib/websites";
@@ -79,6 +79,16 @@ export default function ConceptGallery() {
           addresses
         </span>
       </div>
+      {hasQuery && (
+        <button
+          className="filter-chip"
+          onClick={() => setQuery("")}
+          aria-label={`Clear search for ${query.trim()}`}
+        >
+          <span>Search: {query.trim()}</span>
+          <X aria-hidden="true" />
+        </button>
+      )}
       <SearchCommand
         sites={SITES}
         query={query}
