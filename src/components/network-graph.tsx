@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent,
 } from "react";
@@ -188,6 +189,13 @@ export function NetworkGraph({
       <div
         className="network-pan"
         ref={panRef}
+        style={
+          {
+            "--grid-x": `${view.x}px`,
+            "--grid-y": `${view.y}px`,
+            "--grid-scale": view.scale,
+          } as CSSProperties
+        }
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

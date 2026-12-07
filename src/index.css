@@ -256,9 +256,16 @@ input:focus-visible,
   text-align: center;
 }
 
+/* The dot grid lives on the viewport so it fills the screen at any pan or
+   zoom; --grid-* track the graph's transform so the dots move with it. Only
+   the spacing scales: scaled dots shrink below a pixel and vanish when the
+   graph is zoomed out to fit. */
 .network-pan {
   position: absolute;
   inset: 0;
+  background-image: radial-gradient(#b7bec6 0.8px, transparent 0.8px);
+  background-size: calc(18px * var(--grid-scale, 1)) calc(18px * var(--grid-scale, 1));
+  background-position: var(--grid-x, 0) var(--grid-y, 0);
   overflow: hidden;
   cursor: grab;
   touch-action: none;
@@ -275,8 +282,6 @@ input:focus-visible,
 
 .graph-canvas {
   position: relative;
-  background-image: radial-gradient(#b7bec6 0.65px, transparent 0.65px);
-  background-size: 18px 18px;
   user-select: none;
   -webkit-user-select: none;
 }
