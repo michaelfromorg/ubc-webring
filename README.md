@@ -19,7 +19,7 @@ To add your site, you **must** be a current student or alumni of the Computer Sc
 Then, do the following.
 
 1. Insert the relevant information into [this file](https://github.com/michaelfromorg/ubc-webring/edit/main/src/data/websites.csv)
-2. Open a pull request; fill out the template
+2. Open a pull request; fill out the template. CI validates the CSV (4-digit year, `http(s)://` URL with no trailing slash, no duplicates) and the build fails with the offending line number if a row is off
 3. (optional, but highly encouraged) Add the [web ring badge](#badge) to your site
 
 Your (current or former) UBC enrollment will be verified upon submission!
@@ -36,6 +36,7 @@ npm install
 npm run dev
 
 # verify your changes
+npm test
 npm run build
 npm run preview
 ```
