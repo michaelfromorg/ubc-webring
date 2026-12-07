@@ -167,7 +167,7 @@ export function focusView(
     );
   };
 
-  if (focus.length === 0 || focus.every(onScreen)) return fitted;
+  if (focus.every(onScreen)) return fitted;
 
   const xs = focus.map((p) => p.x);
   const ys = focus.map((p) => p.y);

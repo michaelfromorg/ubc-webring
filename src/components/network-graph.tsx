@@ -1,6 +1,5 @@
 import { Maximize2, Minus, Plus } from "lucide-react";
 import {
-  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -40,7 +39,12 @@ export function NetworkGraph({
 }: Props) {
   const panRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
+  // A pan or zoom by the user, remembered against the fitted view it started
+  // from. When the fit changes (resize, rotation, a new search), `fitted` is a
+  // new object, so the stale manual view is ignored and the new fit shows.
+  const [manual, setManual] = useState<{ base: View; view: View } | null>(
+    null,
+  );
   const dragRef = useRef<{
     pointerId: number;
     start: Point;
@@ -77,8 +81,17 @@ export function NetworkGraph({
     const element = panRef.current;
     if (!element) return;
 
-    const measure = () =>
-      setViewport({ width: element.clientWidth, height: element.clientHeight });
+    // Keep the same object when the size hasn't changed, so a no-op resize
+    // callback doesn't count as a new fit and discard the user's pan.
+    const measure = () => {
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      setViewport((previous) =>
+        previous.width === width && previous.height === height
+          ? previous
+          : { width, height },
+      );
+    };
     measure();
 
     const observer = new ResizeObserver(measure);
@@ -86,24 +99,25 @@ export function NetworkGraph({
     return () => observer.disconnect();
   }, []);
 
-  // Re-fit whenever the viewport or layout changes, so the graph starts fully
-  // visible on any screen and stays that way across rotation and resizing.
-  // Re-fit whenever the viewport, layout or search matches change, so the
-  // graph starts fully visible on any screen and matches are always in view.
-  const fit = useCallback(() => {
-    if (viewport.width > 0) {
-      setView(focusView(viewport, layout, matchPoints, MIN_FIT_SCALE));
-    }
-  }, [viewport, layout, matchPoints]);
-
-  useLayoutEffect(fit, [fit]);
-
+  const fitted = useMemo<View>(
+    () =>
+      viewport.width > 0
+        ? focusView(viewport, layout, matchPoints, MIN_FIT_SCALE)
+        : { x: 0, y: 0, scale: 1 },
+    [viewport, layout, matchPoints],
+  );
+  const view = manual?.base === fitted ? manual.view : fitted;
+  const updateView = (change: (current: View) => View) =>
+    setManual((previous) => ({
+      base: fitted,
+      view: change(previous?.base === fitted ? previous.view : fitted),
+    }));
 
   const zoomBy = (
     factor: number,
     anchor = { x: viewport.width / 2, y: viewport.height / 2 },
   ) => {
-    setView((current) => {
+    updateView((current) => {
       const scale = clamp(current.scale * factor, MIN_SCALE, MAX_SCALE);
       const worldX = (anchor.x - current.x) / current.scale;
       const worldY = (anchor.y - current.y) / current.scale;
@@ -144,7 +158,7 @@ export function NetworkGraph({
 
     if (!drag || drag.pointerId !== event.pointerId) return;
 
-    setView((current) => ({
+    updateView((current) => ({
       ...current,
       x: drag.origin.x + event.clientX - drag.start.x,
       y: drag.origin.y + event.clientY - drag.start.y,
@@ -166,7 +180,7 @@ export function NetworkGraph({
         <button onClick={() => zoomBy(1 / 1.2)} aria-label="Zoom out">
           <Minus aria-hidden="true" />
         </button>
-        <button onClick={fit} aria-label="Reset graph view">
+        <button onClick={() => setManual(null)} aria-label="Reset graph view">
           <Maximize2 aria-hidden="true" />
         </button>
         <output aria-live="polite">{Math.round(view.scale * 100)}%</output>
