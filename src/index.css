@@ -261,7 +261,7 @@ input:focus-visible,
   inset: 0;
   overflow: hidden;
   cursor: grab;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .network-pan:active {
@@ -269,15 +269,12 @@ input:focus-visible,
 }
 
 .graph-world {
-  width: 1240px;
-  height: 720px;
+  width: max-content;
   transform-origin: 0 0;
 }
 
 .graph-canvas {
   position: relative;
-  width: 1240px;
-  height: 720px;
   background-image: radial-gradient(#b7bec6 0.65px, transparent 0.65px);
   background-size: 18px 18px;
   user-select: none;
@@ -287,8 +284,6 @@ input:focus-visible,
 .graph-edges {
   position: absolute;
   inset: 0;
-  width: 1240px;
-  height: 720px;
   overflow: visible;
   pointer-events: none;
 }

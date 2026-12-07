@@ -1,11 +1,19 @@
 import { Maximize2, Minus, Plus } from "lucide-react";
 import {
+  useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent,
 } from "react";
+import {
+  fitView,
+  layoutNetwork,
+  type Orientation,
+  type Point,
+} from "../lib/network-layout";
 import { domain, filterWebsites, type Website } from "../lib/websites";
 
 type Props = {
@@ -14,69 +22,15 @@ type Props = {
   onActiveSiteChange: (site: Website | null) => void;
 };
 
-type Point = { x: number; y: number };
 type View = Point & { scale: number };
-type PlacedSite = { site: Website; point: Point; hub: Point };
-type Group = { year: string; hub: Point; sites: PlacedSite[] };
 
-const HUBS: Record<string, Point> = {
-  "2027": { x: 235, y: 210 },
-  "2026": { x: 445, y: 430 },
-  "2025": { x: 670, y: 235 },
-  "2024": { x: 880, y: 455 },
-  "2023": { x: 1060, y: 245 },
-};
-
-const OFFSETS: Record<string, Point[]> = {
-  "2027": [{ x: -125, y: -70 }],
-  "2026": [
-    { x: -120, y: -70 },
-    { x: -20, y: -110 },
-    { x: -150, y: 20 },
-    { x: 105, y: 25 },
-    { x: -115, y: 105 },
-    { x: 95, y: 115 },
-  ],
-  "2025": [
-    { x: -125, y: -70 },
-    { x: 95, y: -85 },
-    { x: -145, y: 20 },
-    { x: 105, y: 25 },
-    { x: -115, y: 105 },
-    { x: 95, y: 115 },
-    { x: 5, y: 155 },
-  ],
-  "2024": [{ x: 90, y: 70 }, { x: -80, y: 100 }],
-  "2023": [{ x: 110, y: -60 }],
-};
-
-const INITIAL_VIEW: View = { x: 0, y: 0, scale: 1 };
+const MIN_SCALE = 0.3;
+const MAX_SCALE = 1.8;
+// Fitting never shrinks labels below this, even if the canvas overflows.
+const MIN_FIT_SCALE = 0.6;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
-}
-
-function fallbackHub(index: number, total: number): Point {
-  const columns = Math.min(3, total);
-  const rows = Math.ceil(total / columns);
-  const column = index % columns;
-  const row = Math.floor(index / columns);
-
-  return {
-    x: columns === 1 ? 620 : 150 + column * (940 / (columns - 1)),
-    y: rows === 1 ? 360 : 140 + row * (440 / (rows - 1)),
-  };
-}
-
-function fallbackOffset(index: number): Point {
-  const angle = (index * Math.PI * 2) / 8 - Math.PI / 2;
-  const ring = Math.floor(index / 8);
-  const radius = 125 + ring * 45;
-
-  return {
-    x: Math.cos(angle) * radius,
-    y: Math.sin(angle) * radius * 0.72,
-  };
 }
 
 export function NetworkGraph({
@@ -84,44 +38,45 @@ export function NetworkGraph({
   query,
   onActiveSiteChange,
 }: Props) {
-  const [view, setView] = useState<View>(INITIAL_VIEW);
+  const panRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
   const dragRef = useRef<{
     pointerId: number;
     start: Point;
     origin: Point;
   } | null>(null);
 
-  const groups = useMemo<Group[]>(() => {
-    const sitesByYear = new Map<string, Website[]>();
+  const orientation: Orientation =
+    viewport.width > 0 && viewport.width < viewport.height
+      ? "portrait"
+      : "landscape";
+  const layout = useMemo(
+    () => layoutNetwork(sites, orientation),
+    [sites, orientation],
+  );
+  const { groups } = layout;
 
-    for (const site of sites) {
-      const yearSites = sitesByYear.get(site.year) ?? [];
-      yearSites.push(site);
-      sitesByYear.set(site.year, yearSites);
-    }
+  const fit = useCallback(() => {
+    if (viewport.width > 0) setView(fitView(viewport, layout, MIN_FIT_SCALE));
+  }, [viewport, layout]);
 
-    const years = [...sitesByYear.entries()].sort(
-      ([a], [b]) => Number(b) - Number(a),
-    );
+  useLayoutEffect(() => {
+    const element = panRef.current;
+    if (!element) return;
 
-    return years.map(([year, yearSites], groupIndex) => {
-      const hub = HUBS[year] ?? fallbackHub(groupIndex, years.length);
+    const measure = () =>
+      setViewport({ width: element.clientWidth, height: element.clientHeight });
+    measure();
 
-      return {
-        year,
-        hub,
-        sites: yearSites.map((site, index): PlacedSite => {
-          const offset = OFFSETS[year]?.[index] ?? fallbackOffset(index);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
-          return {
-            site,
-            hub,
-            point: { x: hub.x + offset.x, y: hub.y + offset.y },
-          };
-        }),
-      };
-    });
-  }, [sites]);
+  // Re-fit whenever the viewport or layout changes, so the graph starts fully
+  // visible on any screen and stays that way across rotation and resizing.
+  useLayoutEffect(fit, [fit]);
 
   const placed = groups.flatMap((group) => group.sites);
   const matchingSites = useMemo(
@@ -129,9 +84,12 @@ export function NetworkGraph({
     [query, sites],
   );
 
-  const zoomBy = (factor: number, anchor = { x: 620, y: 360 }) => {
+  const zoomBy = (
+    factor: number,
+    anchor = { x: viewport.width / 2, y: viewport.height / 2 },
+  ) => {
     setView((current) => {
-      const scale = clamp(current.scale * factor, 0.55, 1.8);
+      const scale = clamp(current.scale * factor, MIN_SCALE, MAX_SCALE);
       const worldX = (anchor.x - current.x) / current.scale;
       const worldY = (anchor.y - current.y) / current.scale;
 
@@ -193,13 +151,14 @@ export function NetworkGraph({
         <button onClick={() => zoomBy(1 / 1.2)} aria-label="Zoom out">
           <Minus aria-hidden="true" />
         </button>
-        <button onClick={() => setView(INITIAL_VIEW)} aria-label="Reset graph view">
+        <button onClick={fit} aria-label="Reset graph view">
           <Maximize2 aria-hidden="true" />
         </button>
         <output aria-live="polite">{Math.round(view.scale * 100)}%</output>
       </div>
       <div
         className="network-pan"
+        ref={panRef}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -212,10 +171,15 @@ export function NetworkGraph({
             transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
           }}
         >
-          <div className="graph-canvas">
+          <div
+            className="graph-canvas"
+            style={{ width: layout.width, height: layout.height }}
+          >
             <svg
               className="graph-edges"
-              viewBox="0 0 1240 720"
+              width={layout.width}
+              height={layout.height}
+              viewBox={`0 0 ${layout.width} ${layout.height}`}
               aria-hidden="true"
             >
               {placed.map((item) => (
