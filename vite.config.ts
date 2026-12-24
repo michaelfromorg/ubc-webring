@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import { parseWebsitesCsv } from './src/lib/websites-csv'
+import { parseWebsitesCsv } from './src/lib/websites-csv.ts'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
