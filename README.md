@@ -26,7 +26,7 @@ Your (current or former) UBC enrollment will be verified upon submission!
 
 ## Running locally
 
-Make sure you have `npm` installed. This project is using Node `lts/jod` (v22). The easiest way to get on the right version is to use `nvm`, and then run `nvm use` from the project root.
+Make sure you have `npm` installed. This project is using Node `lts/lithium` (v26). The easiest way to get on the right version is to use `nvm`, and then run `nvm use` from the project root.
 
 After that, get started the usual way.
 
